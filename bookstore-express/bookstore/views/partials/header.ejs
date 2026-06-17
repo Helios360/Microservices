@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title : 'Bookstore' %></title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="/books" class="brand">📚 Bookstore</a>
+    <nav>
+      <a href="/books">Liste des livres</a>
+      <a href="/books/new" class="btn btn-primary">+ Ajouter un livre</a>
+    </nav>
+  </header>
+  <main class="container">
