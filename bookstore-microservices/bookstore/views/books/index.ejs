@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+
+<h1>Liste des livres</h1>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+
+<% if (!books || books.length === 0) { %>
+  <p class="empty">Aucun livre pour le moment. <a href="/books/new">Ajoutez le premier !</a></p>
+<% } else { %>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Titre</th>
+        <th>Auteur</th>
+        <th>Année</th>
+        <th>Prix</th>
+        <th class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% books.forEach(function(book) { %>
+        <tr>
+          <td><%= book.title %></td>
+          <td><%= book.author %></td>
+          <td><%= book.year || '—' %></td>
+          <td><%= (book.price !== undefined && book.price !== null) ? book.price + ' €' : '—' %></td>
+          <td class="actions">
+            <a href="/books/<%= book.id %>" class="btn btn-sm">Voir</a>
+            <a href="/books/<%= book.id %>/edit" class="btn btn-sm btn-secondary">Modifier</a>
+            <form action="/books/<%= book.id %>?_method=DELETE" method="POST"
+                  onsubmit="return confirm('Supprimer ce livre ?');" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include('../partials/footer') %>

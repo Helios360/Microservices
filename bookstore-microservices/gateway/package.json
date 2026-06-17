@@ -1,0 +1,12 @@
+{
+  "name": "gateway",
+  "version": "1.0.0",
+  "description": "API Gateway du bookstore : point d'entrée unique vers le front Express et l'API LoopBack",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "fast-gateway": "^3.5.0"
+  }
+}

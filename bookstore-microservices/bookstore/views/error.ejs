@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+
+<h1>Une erreur est survenue</h1>
+<div class="alert alert-danger">
+  <strong><%= error.status || '' %></strong> <%= message %>
+</div>
+<% if (error.stack) { %>
+  <pre class="stack"><%= error.stack %></pre>
+<% } %>
+<a href="/books" class="btn">← Retour à la liste</a>
+
+<%- include('partials/footer') %>
