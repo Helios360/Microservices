@@ -1,0 +1,45 @@
+# Orchestration complète de l'exercice :
+#   - mongo    : base de données MongoDB
+#   - book-api : microservice LoopBack 4 (route /books, CRUD)
+#   - bookstore: front-end Express + EJS qui consomme l'API
+#
+# Lancement : docker compose up --build
+#   Front     -> http://localhost:8080
+#   API/Swagger -> http://localhost:3000/explorer
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  book-api:
+    build: ./book-api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DB: bookstore
+    ports:
+      - "3000:3000"
+
+  bookstore:
+    build: ./bookstore
+    restart: unless-stopped
+    depends_on:
+      - book-api
+    environment:
+      PORT: 8080
+      # Le front appelle l'API via le nom de service Docker
+      API_URL: http://book-api:3000
+    ports:
+      - "8080:8080"
+
+volumes:
+  mongo-data:

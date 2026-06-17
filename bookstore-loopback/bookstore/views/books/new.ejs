@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+
+<h1>Ajouter un livre</h1>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<%
+  // Valeurs pré-remplies en cas de réaffichage après erreur
+  var b = typeof book !== 'undefined' ? book : {};
+%>
+
+<form action="/books" method="POST" class="form">
+  <div class="field">
+    <label for="title">Titre *</label>
+    <input type="text" id="title" name="title" required value="<%= b.title || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="author">Auteur *</label>
+    <input type="text" id="author" name="author" required value="<%= b.author || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="4"><%= b.description || '' %></textarea>
+  </div>
+
+  <div class="field">
+    <label for="year">Année</label>
+    <input type="number" id="year" name="year" value="<%= b.year || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="price">Prix (€)</label>
+    <input type="number" step="0.01" id="price" name="price" value="<%= b.price || '' %>">
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a href="/books" class="btn">Annuler</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>

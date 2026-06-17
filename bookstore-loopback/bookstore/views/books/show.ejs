@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+
+<h1><%= book.title %></h1>
+
+<dl class="details">
+  <dt>Auteur</dt>
+  <dd><%= book.author %></dd>
+
+  <dt>Description</dt>
+  <dd><%= book.description || '—' %></dd>
+
+  <dt>Année</dt>
+  <dd><%= book.year || '—' %></dd>
+
+  <dt>Prix</dt>
+  <dd><%= (book.price !== undefined && book.price !== null) ? book.price + ' €' : '—' %></dd>
+
+  <dt>Identifiant</dt>
+  <dd><code><%= book.id %></code></dd>
+</dl>
+
+<div class="actions">
+  <a href="/books" class="btn">← Retour à la liste</a>
+  <a href="/books/<%= book.id %>/edit" class="btn btn-secondary">Modifier</a>
+  <form action="/books/<%= book.id %>?_method=DELETE" method="POST"
+        onsubmit="return confirm('Supprimer ce livre ?');" class="inline-form">
+    <button type="submit" class="btn btn-danger">Supprimer</button>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>
