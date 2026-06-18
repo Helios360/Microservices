@@ -1,54 +1,75 @@
-# Bookstore Microservices — Front Express + Gateway + API LoopBack 4
+# Bookstore — Architecture Microservices & Conteneurisation (Exercice 2)
 
-Évolution de l'exercice **« Intégration d'un Front-End Express avec un
-Microservice LoopBack »** vers une **véritable architecture microservices
-conteneurisée avec Docker** et un **API Gateway**.
+Évolution de l'application **BookStore** (1 microservice LoopBack + front Express + MongoDB)
+vers une **véritable architecture microservices** conteneurisée avec Docker, derrière
+un **API Gateway** unique.
 
-Le projet reprend les habitudes de [`bookstore-express`](../bookstore-express) (LoopBack 4 + Express/EJS)
-et y ajoute le motif **gateway** issu de [`microservices-docker`](../microservices-docker)
-(`fast-gateway` + réseau Docker bridge dédié).
+## Architecture cible
 
 ```
-bookstore-microservices/
-├── book-api/        # Microservice LoopBack 4 (ressource Book, route /books, MongoDB)
-├── gateway/         # API Gateway fast-gateway (point d'entrée unique de l'API)
-├── bookstore/       # Front-end Express + EJS qui consomme l'API via le gateway
-└── docker-compose.yml  # Mongo + API + Gateway + Front sur un réseau bridge
-```
-
-## Architecture
-
-```
-Navigateur ──HTTP──> bookstore (Express/EJS, :8080)
-                          │   consomme l'API via le gateway
+Navigateur ──HTTP──> bookstore-web-app (Express/EJS, :8082)
+                          │  consomme l'API UNIQUEMENT via le gateway
                           ▼
-                     gateway (fast-gateway, :9001)
-                          │   route /api/* vers le microservice
+                     api-gateway (fast-gateway, :9001)
+            ┌─────────────────┼──────────────────┐
+            ▼                 ▼                  ▼
+   inventory-service    order-service     payment-service     (LoopBack 4)
+       (:3000)             (:3001)           (:3002)
+            └─────────────────┴──────────────────┘
                           ▼
-                     book-api (LoopBack 4, :3000) ──> MongoDB (:27017)
+                       MongoDB (:27017)
+              collections : books · orders · payments
 ```
 
-Différence clé avec `bookstore-express` : le front **ne parle plus directement**
-au microservice LoopBack. Toutes les requêtes API transitent par le **gateway**,
-seul point d'entrée de la couche API (`API_URL=http://gateway:9001/api`). On peut
-ainsi ajouter de l'authentification, du rate-limiting ou d'autres microservices
-sans modifier le front.
+| Composant | Dossier | Techno | Port | Rôle |
+|---|---|---|---|---|
+| Front-end | [`bookstore/`](bookstore/) | Express + EJS | **8082** | Interface web (livres, commandes, paiements) |
+| API Gateway | [`gateway/`](gateway/) | fast-gateway | **9001** | Point d'entrée unique du front |
+| Inventory Service | [`inventory-service/`](inventory-service/) | LoopBack 4 | **3000** | Catalogue des livres (ressource `Book`) |
+| Order Service | [`order-service/`](order-service/) | LoopBack 4 | **3001** | Commandes (ressource `Order`) |
+| Payment Service | [`payment-service/`](payment-service/) | LoopBack 4 | **3002** | Paiements (ressource `Payment`) |
+| Base de données | (image) | MongoDB 7 | **27017** | Collections `books`, `orders`, `payments` |
 
-Tous les conteneurs partagent le réseau bridge `bookstore-network` et se
-joignent par leur **nom de service** (`mongo`, `book-api`, `gateway`, `bookstore`).
+Le front **ne parle jamais directement** aux microservices : toutes les requêtes
+transitent par le gateway (`API_URL=http://gateway:9001`).
+
+## Routage du gateway
+
+| Requête entrante (front → gateway) | Microservice cible |
+|---|---|
+| `/inventory`, `/inventory/{id}` | `inventory-service:3000/books`, `/books/{id}` |
+| `/orders`, `/orders/{id}` | `order-service:3001/orders`, `/orders/{id}` |
+| `/payments`, `/payments/{id}` | `payment-service:3002/payments`, `/payments/{id}` |
+| `/gateway/health` | réponse locale (healthcheck) |
+
+> Le gateway utilise `prefixRewrite` : le préfixe (`/inventory`) est réécrit en
+> nom de ressource LoopBack (`/books`) avant d'atteindre le service.
 
 ---
 
-## Démarrage rapide avec Docker (recommandé)
+## Démarrage avec Docker (recommandé)
+
+Pré-requis : Docker + Docker Compose.
 
 ```bash
 cd bookstore-microservices
+cp .env.example .env          # optionnel (valeurs par défaut fournies)
 docker compose up --build
 ```
 
-- Front (interface livres) : <http://localhost:8080>
-- API via le gateway : <http://localhost:9001/api/books>
-- API + Swagger UI (direct, debug) : <http://localhost:3000/explorer>
+Une fois les conteneurs démarrés :
+
+- **Front (web-app)** : <http://localhost:8082>
+- **Gateway** (point d'entrée API) : <http://localhost:9001>
+- **Swagger Inventory** : <http://localhost:3000/explorer>
+- **Swagger Order** : <http://localhost:3001/explorer>
+- **Swagger Payment** : <http://localhost:3002/explorer>
+
+Arrêt : `docker compose down` (ajouter `-v` pour supprimer le volume MongoDB).
+
+> Les modèles LoopBack créent automatiquement leur collection à la première
+> écriture. Pour forcer la création/mise à jour des schémas, on peut lancer
+> `npm run migrate` dans chaque service.
 
 ---
 
@@ -57,84 +78,68 @@ docker compose up --build
 Nécessite un MongoDB accessible sur `localhost:27017`.
 
 ```bash
-# 1. Microservice LoopBack
-cd book-api && npm install && npm start          # http://localhost:3000
+# 1. Les trois microservices LoopBack (chacun dans un terminal)
+cd inventory-service && npm install && MONGO_HOST=localhost npm start   # :3000
+cd order-service     && npm install && MONGO_HOST=localhost npm start   # :3001
+cd payment-service   && npm install && MONGO_HOST=localhost npm start   # :3002
 
-# 2. Gateway (route /api -> book-api)
+# 2. Le gateway (cibles en localhost)
 cd gateway && npm install \
-  && API_TARGET=http://localhost:3000/ npm start  # http://localhost:9001
+  && INVENTORY_TARGET=http://localhost:3000 \
+     ORDER_TARGET=http://localhost:3001 \
+     PAYMENT_TARGET=http://localhost:3002 npm start                     # :9001
 
-# 3. Front Express (consomme l'API via le gateway)
+# 3. Le front (consomme l'API via le gateway)
 cd bookstore && npm install \
-  && API_URL=http://localhost:9001/api npm start   # http://localhost:8080
+  && API_URL=http://localhost:9001 npm start                           # :8082
 ```
-
-> En l'absence de gateway, le front peut aussi attaquer l'API en direct avec
-> `API_URL=http://localhost:3000`.
 
 ---
 
-## Les services
+## Les microservices LoopBack 4
 
-### `gateway` (fast-gateway, :9001)
+Chaque service suit la même structure (modèle + datasource + repository + controller),
+avec ses endpoints CRUD exposés via Swagger (`/explorer`).
 
-Point d'entrée unique de l'API. Route le préfixe `/api` vers le microservice
-LoopBack (le préfixe est retiré avant d'atteindre la cible) :
+| Service | Modèle | Champs | Collection |
+|---|---|---|---|
+| inventory-service | `Book` | title, author, description, price, year, **stock** | `books` |
+| order-service | `Order` | customerName, orderDate, totalAmount, status | `orders` |
+| payment-service | `Payment` | orderId, amount, paymentDate, paymentMethod, status | `payments` |
 
-| Requête entrante | Cible interne |
-|---|---|
-| `GET /api/books` | `http://book-api:3000/books` |
-| `POST /api/books` | `http://book-api:3000/books` |
-| `GET /api/books/{id}` | `http://book-api:3000/books/{id}` |
-| `GET /gateway/health` | réponse locale du gateway |
+Endpoints CRUD générés (ex. pour `/orders`) :
+`POST /orders`, `GET /orders`, `GET /orders/count`, `GET /orders/{id}`,
+`PATCH /orders/{id}`, `PUT /orders/{id}`, `DELETE /orders/{id}`.
 
-### `book-api` (LoopBack 4, :3000)
+---
 
-| Élément | Fichier | Rôle |
+## Front-end (bookstore-web-app)
+
+| Section | Routes front | Vues |
 |---|---|---|
-| Modèle | `src/models/book.model.ts` | Ressource **Book** (title, author, description, year, price) |
-| DataSource | `src/datasources/mongo.datasource.ts` | Connexion **MongoDB** |
-| Repository | `src/repositories/book.repository.ts` | Opérations CRUD (`DefaultCrudRepository`) |
-| Controller | `src/controllers/book.controller.ts` | Route **`/books`** + endpoints CRUD |
+| Livres | `/books`, `/books/new`, `/books/:id`, `/books/:id/edit` | `views/books/*.ejs` |
+| Commandes | `/orders`, `/orders/new`, `/orders/:id`, `/orders/:id/edit` | `views/orders/*.ejs` |
+| Paiements | `/payments`, `/payments/new`, `/payments/:id`, `/payments/:id/edit` | `views/payments/*.ejs` |
 
-Routes CRUD : `POST/GET/PATCH/PUT/DELETE /books`, `GET /books/{id}`, `GET /books/count`.
-
-### `bookstore` (Express + EJS, :8080)
-
-| Élément | Fichier | Rôle |
-|---|---|---|
-| Service API | `services/bookApi.js` | Appels HTTP vers l'API (axios), via le gateway |
-| Router | `routes/books.js` | Routes du front et mapping vers le CRUD |
-| Vues | `views/books/*.ejs` | Liste, détail, formulaires d'ajout et de modification |
-| Config | `config.js` | URL de l'API (`API_URL`) |
-
-| Route front | Action |
-|---|---|
-| `GET /books` | Affiche la **liste** des livres |
-| `GET /books/new` | **Formulaire d'ajout** |
-| `POST /books` | Soumission → `POST /api/books` (gateway → LoopBack) |
-| `GET /books/:id` | **Consultation** d'un livre |
-| `GET /books/:id/edit` | **Formulaire de modification** |
-| `PATCH /books/:id` | Soumission → `PATCH /api/books/:id` |
-| `DELETE /books/:id` | **Suppression** → `DELETE /api/books/:id` |
-
-> Les formulaires HTML ne supportant que `GET`/`POST`, les verbes `PATCH` et
-> `DELETE` sont émis grâce au middleware **`method-override`** (champ `_method`).
-
-### Bonus implémentés
-
-- Redirection vers la liste après chaque création / modification / suppression.
-- Message de confirmation (`Livre créé avec succès !`, etc.).
-- Mise à jour automatique de l'affichage (la liste est rechargée depuis l'API).
+Chaque section propose **liste, création, modification et suppression**. Les verbes
+`PATCH`/`DELETE` sont émis depuis les formulaires HTML via `method-override`. Les appels
+HTTP partent vers le gateway (`services/apiClient.js` + `inventoryApi`/`orderApi`/`paymentApi`).
 
 ---
 
 ## Correspondance avec l'énoncé
 
-| Travail demandé | Où ? |
+| Partie de l'énoncé | Où ? |
 |---|---|
-| Évolution vers une architecture microservices + Docker | `gateway/` + `docker-compose.yml` (réseau bridge) |
-| 1. Consommation de l'API (liste, détail, modification, suppression) | `routes/books.js` + `services/bookApi.js` (via gateway) |
-| 2. Interface d'ajout (titre, auteur, autres champs) | `views/books/new.ejs` |
-| 3. Soumission du formulaire (POST → création MongoDB) | `routes/books.js` (`POST /`) → gateway → book-api |
-| 4. Bonus (redirection, confirmation, rafraîchissement) | redirections `?success=...` |
+| Partie 1 — 3 microservices LoopBack (Inventory, Order, Payment) | `inventory-service/`, `order-service/`, `payment-service/` |
+| Partie 2 — évolution du front (commandes + paiements) | `bookstore/routes/{orders,payments}.js` + `views/{orders,payments}/` |
+| Partie 3 — API Gateway (`/inventory`, `/orders`, `/payments`) | `gateway/server.js` |
+| Partie 4 — Dockerfile par service | `*/Dockerfile` |
+| Partie 5 — orchestration `docker compose up` | `docker-compose.yml` |
+| Bonus — `.env`, réseau dédié, volume Mongo, healthchecks, README | `.env(.example)`, `bookstore-network`, `mongo-data`, ce fichier |
+
+### Simplification appliquée
+
+Une seule instance MongoDB est partagée par les trois microservices, mais **chaque
+service possède sa propre collection** (`books`, `orders`, `payments`), définie dans
+les `settings.mongodb.collection` de chaque modèle.

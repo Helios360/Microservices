@@ -1,21 +1,29 @@
-# Architecture microservices complète du bookstore :
+# Architecture microservices complète du bookstore (Exercice 2).
 #
-#   Navigateur ─> bookstore (Express/EJS, :8080)
-#                     │  consomme l'API via le gateway
-#                     ▼
-#                 gateway (fast-gateway, :9001)
-#                     │  route /api/* vers le microservice
-#                     ▼
-#                 book-api (LoopBack 4, :3000) ─> mongo (:27017)
+#   Navigateur ─> bookstore-web-app (Express/EJS, :8082)
+#                        │  consomme l'API UNIQUEMENT via le gateway
+#                        ▼
+#                  api-gateway (fast-gateway, :9001)
+#         ┌──────────────┼───────────────┐
+#         ▼              ▼               ▼
+#  inventory-service  order-service  payment-service   (LoopBack 4)
+#     (:3000)            (:3001)        (:3002)
+#         └──────────────┴───────────────┘
+#                        ▼
+#                     mongo (:27017)   collections : books, orders, payments
 #
-# Tous les services partagent un réseau Docker bridge dédié et communiquent
-# entre eux par leur nom de service.
+# Simplification autorisée : une seule instance MongoDB, partagée par les trois
+# microservices, mais chaque service a SA PROPRE collection (cf. settings.mongodb
+# dans chaque modèle LoopBack).
 #
-# Lancement : docker compose up --build
-#   Front       -> http://localhost:8080
-#   API/Swagger -> http://localhost:3000/explorer
-#   API via GW  -> http://localhost:9001/api/books
+# Lancement :  docker compose up --build
+#   Front (web-app)        -> http://localhost:8082
+#   Gateway (point unique) -> http://localhost:9001
+#   Swagger Inventory      -> http://localhost:3000/explorer
+#   Swagger Order          -> http://localhost:3001/explorer
+#   Swagger Payment        -> http://localhost:3002/explorer
 services:
+  # ─── Base de données partagée ───────────────────────────────────────────
   mongo:
     image: mongo:7
     container_name: bookstore-mongo
@@ -25,54 +33,133 @@ services:
     ports:
       - "27017:27017"   # exposé pour debug / accès Compass
     volumes:
-      - mongo-data:/data/db
+      - mongo-data:/data/db   # volume persistant (bonus)
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
-  book-api:
-    build: ./book-api
-    container_name: bookstore-api
+  # ─── Microservice Inventory (catalogue des livres) ──────────────────────
+  inventory-service:
+    build: ./inventory-service
+    container_name: bookstore-inventory
     restart: unless-stopped
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     environment:
       HOST: 0.0.0.0
       PORT: 3000
       MONGO_HOST: mongo
       MONGO_PORT: 27017
-      MONGO_DB: bookstore
+      MONGO_DB: ${MONGO_DB:-bookstore}
     networks:
       - bookstore-network
     ports:
       - "3000:3000"     # exposé pour Swagger UI / debug
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/ping',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
+  # ─── Microservice Order (commandes) ─────────────────────────────────────
+  order-service:
+    build: ./order-service
+    container_name: bookstore-order
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DB: ${MONGO_DB:-bookstore}
+    networks:
+      - bookstore-network
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/ping',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ─── Microservice Payment (paiements) ───────────────────────────────────
+  payment-service:
+    build: ./payment-service
+    container_name: bookstore-payment
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3002
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DB: ${MONGO_DB:-bookstore}
+    networks:
+      - bookstore-network
+    ports:
+      - "3002:3002"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/ping',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ─── API Gateway (point d'entrée unique) ────────────────────────────────
   gateway:
     build: ./gateway
     container_name: bookstore-gateway
     restart: unless-stopped
     depends_on:
-      - book-api
+      inventory-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
     environment:
       PORT: 9001
-      # Cible interne de l'API LoopBack sur le réseau Docker
-      API_TARGET: http://book-api:3000/
+      INVENTORY_TARGET: http://inventory-service:3000
+      ORDER_TARGET: http://order-service:3001
+      PAYMENT_TARGET: http://payment-service:3002
     networks:
       - bookstore-network
     ports:
       - "9001:9001"     # point d'entrée unique de l'API
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:9001/gateway/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
-  bookstore:
+  # ─── Front-end (bookstore-web-app) ──────────────────────────────────────
+  bookstore-web-app:
     build: ./bookstore
     container_name: bookstore-front
     restart: unless-stopped
     depends_on:
-      - gateway
+      gateway:
+        condition: service_started
     environment:
-      PORT: 8080
-      # Le front consomme l'API EXCLUSIVEMENT à travers le gateway
-      API_URL: http://gateway:9001/api
+      PORT: 8082
+      # Le front consomme l'API EXCLUSIVEMENT à travers le gateway.
+      API_URL: http://gateway:9001
     networks:
       - bookstore-network
     ports:
-      - "8080:8080"
+      - "8082:8082"
 
 networks:
   bookstore-network:

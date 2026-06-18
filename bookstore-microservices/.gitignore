@@ -1,0 +1,10 @@
+# Variables d'environnement locales (le modèle versionné est .env.example)
+.env
+
+# Dépendances et artefacts de build (versionnés par service si besoin)
+node_modules/
+dist/
+*.tsbuildinfo
+.eslintcache
+.DS_Store
+npm-debug.log
