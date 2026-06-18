@@ -1,0 +1,54 @@
+{
+  "name": "order-service",
+  "version": "1.0.0",
+  "description": "Microservice LoopBack 4 — Service Order : gestion des commandes (ressource Order + MongoDB)",
+  "keywords": [
+    "loopback-application",
+    "loopback"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": "18 || 20 || 22"
+  },
+  "scripts": {
+    "build": "lb-tsc",
+    "build:watch": "lb-tsc --watch",
+    "clean": "lb-clean dist *.tsbuildinfo .eslintcache",
+    "rebuild": "npm run clean && npm run build",
+    "prestart": "npm run rebuild",
+    "start": "node -r source-map-support/register .",
+    "start:watch": "tsc-watch -b --onSuccess \"node -r source-map-support/register .\"",
+    "migrate": "node ./dist/migrate",
+    "openapi-spec": "node ./dist/openapi-spec",
+    "docker:build": "docker build -t order-service .",
+    "docker:run": "docker run -p 3001:3001 -d order-service",
+    "premigrate": "npm run build",
+    "preopenapi-spec": "npm run build"
+  },
+  "author": "AJ Formation",
+  "license": "MIT",
+  "files": [
+    "README.md",
+    "dist",
+    "src",
+    "!*/__tests__"
+  ],
+  "dependencies": {
+    "@loopback/boot": "^7.0.0",
+    "@loopback/core": "^6.0.0",
+    "@loopback/repository": "^7.0.0",
+    "@loopback/rest": "^14.0.0",
+    "@loopback/rest-explorer": "^7.0.0",
+    "@loopback/service-proxy": "^7.0.0",
+    "loopback-connector-mongodb": "^6.2.0",
+    "tslib": "^2.0.0"
+  },
+  "devDependencies": {
+    "@loopback/build": "^11.0.0",
+    "@loopback/testlab": "^7.0.0",
+    "@types/node": "^16.18.101",
+    "source-map-support": "^0.5.21",
+    "typescript": "~5.2.2"
+  }
+}
