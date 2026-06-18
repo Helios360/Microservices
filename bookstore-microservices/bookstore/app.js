@@ -7,6 +7,8 @@ var methodOverride = require('method-override');
 
 var indexRouter = require('./routes/index');
 var booksRouter = require('./routes/books');
+var ordersRouter = require('./routes/orders');
+var paymentsRouter = require('./routes/payments');
 
 var app = express();
 
@@ -26,6 +28,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Routes de l'application
 app.use('/', indexRouter);
 app.use('/books', booksRouter);
+app.use('/orders', ordersRouter);
+app.use('/payments', paymentsRouter);
 
 // Erreur 404 -> gestionnaire d'erreurs
 app.use(function(req, res, next) {

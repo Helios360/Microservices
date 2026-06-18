@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+
+<h1>Commande de <%= order.customerName %></h1>
+
+<dl class="details">
+  <dt>Client</dt>
+  <dd><%= order.customerName %></dd>
+
+  <dt>Date</dt>
+  <dd><%= order.orderDate ? new Date(order.orderDate).toLocaleString('fr-FR') : '—' %></dd>
+
+  <dt>Montant total</dt>
+  <dd><%= (order.totalAmount !== undefined && order.totalAmount !== null) ? order.totalAmount + ' €' : '—' %></dd>
+
+  <dt>Statut</dt>
+  <dd><%= order.status || '—' %></dd>
+
+  <dt>Identifiant</dt>
+  <dd><code><%= order.id %></code></dd>
+</dl>
+
+<div class="actions">
+  <a href="/orders" class="btn">← Retour à la liste</a>
+  <a href="/orders/<%= order.id %>/edit" class="btn btn-secondary">Modifier</a>
+  <form action="/orders/<%= order.id %>?_method=DELETE" method="POST"
+        onsubmit="return confirm('Supprimer cette commande ?');" class="inline-form">
+    <button type="submit" class="btn btn-danger">Supprimer</button>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

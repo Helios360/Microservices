@@ -92,13 +92,23 @@ td.actions { margin: 0; }
 .form { max-width: 500px; background: #fff; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   width: 100%;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.95rem;
 }
+
+/* En-tête de page (titre + bouton d'action) */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.page-head h1 { margin: 0; }
 
 /* Détails */
 .details { background: #fff; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; }

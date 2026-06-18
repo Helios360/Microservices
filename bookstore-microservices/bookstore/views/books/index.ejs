@@ -1,6 +1,9 @@
 <%- include('../partials/header') %>
 
-<h1>Liste des livres</h1>
+<div class="page-head">
+  <h1>Liste des livres</h1>
+  <a href="/books/new" class="btn btn-primary">+ Ajouter un livre</a>
+</div>
 
 <% if (success) { %>
   <div class="alert alert-success"><%= success %></div>
@@ -16,6 +19,7 @@
         <th>Auteur</th>
         <th>Année</th>
         <th>Prix</th>
+        <th>Stock</th>
         <th class="actions-col">Actions</th>
       </tr>
     </thead>
@@ -26,6 +30,7 @@
           <td><%= book.author %></td>
           <td><%= book.year || '—' %></td>
           <td><%= (book.price !== undefined && book.price !== null) ? book.price + ' €' : '—' %></td>
+          <td><%= (book.stock !== undefined && book.stock !== null) ? book.stock : '—' %></td>
           <td class="actions">
             <a href="/books/<%= book.id %>" class="btn btn-sm">Voir</a>
             <a href="/books/<%= book.id %>/edit" class="btn btn-sm btn-secondary">Modifier</a>

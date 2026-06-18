@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+
+<div class="page-head">
+  <h1>Liste des paiements</h1>
+  <a href="/payments/new" class="btn btn-primary">+ Ajouter un paiement</a>
+</div>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+
+<% if (!payments || payments.length === 0) { %>
+  <p class="empty">Aucun paiement pour le moment. <a href="/payments/new">Enregistrez le premier !</a></p>
+<% } else { %>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Commande</th>
+        <th>Montant</th>
+        <th>Date</th>
+        <th>Moyen</th>
+        <th>Statut</th>
+        <th class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% payments.forEach(function(payment) { %>
+        <tr>
+          <td><code><%= payment.orderId %></code></td>
+          <td><%= (payment.amount !== undefined && payment.amount !== null) ? payment.amount + ' €' : '—' %></td>
+          <td><%= payment.paymentDate ? new Date(payment.paymentDate).toLocaleString('fr-FR') : '—' %></td>
+          <td><%= payment.paymentMethod || '—' %></td>
+          <td><%= payment.status || '—' %></td>
+          <td class="actions">
+            <a href="/payments/<%= payment.id %>" class="btn btn-sm">Voir</a>
+            <a href="/payments/<%= payment.id %>/edit" class="btn btn-sm btn-secondary">Modifier</a>
+            <form action="/payments/<%= payment.id %>?_method=DELETE" method="POST"
+                  onsubmit="return confirm('Supprimer ce paiement ?');" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include('../partials/footer') %>

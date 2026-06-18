@@ -12,8 +12,9 @@ var http = require('http');
  * Get port from environment and store in Express.
  */
 
-// Port du front (8080 par défaut). Le port 3000 est réservé à l'API LoopBack.
-var port = normalizePort(process.env.PORT || '8080');
+// Port du front (8082 par défaut, cf. énoncé). Les ports 3000/3001/3002 sont
+// réservés aux microservices LoopBack, 9001 au gateway.
+var port = normalizePort(process.env.PORT || '8082');
 app.set('port', port);
 
 /**

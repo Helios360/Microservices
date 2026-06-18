@@ -1,11 +1,14 @@
 // Configuration centrale du front-end.
-// L'URL de base de l'API peut être surchargée par une variable
-// d'environnement. En architecture microservices (Docker), le front ne
-// parle pas directement au book-api : il passe par le gateway, d'où
-// API_URL=http://gateway:9001/api.
+// En architecture microservices, le front ne parle JAMAIS directement aux
+// microservices : il passe toujours par l'API Gateway, seul point d'entrée.
+// L'URL de base pointe donc vers le gateway (et non vers un service précis).
+//
+//   - En local  : http://localhost:9001 (gateway démarré sur la machine)
+//   - En Docker : http://gateway:9001    (nom de service sur le réseau)
+//
+// Le gateway route ensuite par préfixe :
+//   /inventory/* -> inventory-service   /orders/* -> order-service
+//   /payments/*  -> payment-service
 module.exports = {
-  // Adresse de l'API exposant la route /books.
-  // - En local sans gateway : http://localhost:3000 (book-api en direct)
-  // - Via le gateway        : http://gateway:9001/api (cf. docker-compose)
-  apiUrl: process.env.API_URL || 'http://localhost:3000',
+  gatewayUrl: process.env.API_URL || 'http://localhost:9001',
 };

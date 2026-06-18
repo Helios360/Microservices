@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+
+<h1>Paiement</h1>
+
+<dl class="details">
+  <dt>Commande associée</dt>
+  <dd><code><%= payment.orderId %></code></dd>
+
+  <dt>Montant</dt>
+  <dd><%= (payment.amount !== undefined && payment.amount !== null) ? payment.amount + ' €' : '—' %></dd>
+
+  <dt>Date</dt>
+  <dd><%= payment.paymentDate ? new Date(payment.paymentDate).toLocaleString('fr-FR') : '—' %></dd>
+
+  <dt>Moyen de paiement</dt>
+  <dd><%= payment.paymentMethod || '—' %></dd>
+
+  <dt>Statut</dt>
+  <dd><%= payment.status || '—' %></dd>
+
+  <dt>Identifiant</dt>
+  <dd><code><%= payment.id %></code></dd>
+</dl>
+
+<div class="actions">
+  <a href="/payments" class="btn">← Retour à la liste</a>
+  <a href="/payments/<%= payment.id %>/edit" class="btn btn-secondary">Modifier</a>
+  <form action="/payments/<%= payment.id %>?_method=DELETE" method="POST"
+        onsubmit="return confirm('Supprimer ce paiement ?');" class="inline-form">
+    <button type="submit" class="btn btn-danger">Supprimer</button>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

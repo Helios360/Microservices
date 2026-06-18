@@ -15,6 +15,9 @@
   <dt>Prix</dt>
   <dd><%= (book.price !== undefined && book.price !== null) ? book.price + ' €' : '—' %></dd>
 
+  <dt>Stock</dt>
+  <dd><%= (book.stock !== undefined && book.stock !== null) ? book.stock : '—' %></dd>
+
   <dt>Identifiant</dt>
   <dd><code><%= book.id %></code></dd>
 </dl>

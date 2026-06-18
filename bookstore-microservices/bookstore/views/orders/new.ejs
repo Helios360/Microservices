@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+
+<h1>Ajouter une commande</h1>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<%
+  var o = typeof order !== 'undefined' ? order : {};
+%>
+
+<form action="/orders" method="POST" class="form">
+  <div class="field">
+    <label for="customerName">Nom du client *</label>
+    <input type="text" id="customerName" name="customerName" required value="<%= o.customerName || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="totalAmount">Montant total (€) *</label>
+    <input type="number" step="0.01" id="totalAmount" name="totalAmount" required value="<%= o.totalAmount || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="status">Statut</label>
+    <select id="status" name="status">
+      <% ['pending','paid','shipped','cancelled'].forEach(function(s){ %>
+        <option value="<%= s %>" <%= (o.status === s) ? 'selected' : '' %>><%= s %></option>
+      <% }); %>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a href="/orders" class="btn">Annuler</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>

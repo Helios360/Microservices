@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+
+<div class="page-head">
+  <h1>Liste des commandes</h1>
+  <a href="/orders/new" class="btn btn-primary">+ Ajouter une commande</a>
+</div>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+
+<% if (!orders || orders.length === 0) { %>
+  <p class="empty">Aucune commande pour le moment. <a href="/orders/new">Créez la première !</a></p>
+<% } else { %>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Date</th>
+        <th>Montant</th>
+        <th>Statut</th>
+        <th class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% orders.forEach(function(order) { %>
+        <tr>
+          <td><%= order.customerName %></td>
+          <td><%= order.orderDate ? new Date(order.orderDate).toLocaleString('fr-FR') : '—' %></td>
+          <td><%= (order.totalAmount !== undefined && order.totalAmount !== null) ? order.totalAmount + ' €' : '—' %></td>
+          <td><%= order.status || '—' %></td>
+          <td class="actions">
+            <a href="/orders/<%= order.id %>" class="btn btn-sm">Voir</a>
+            <a href="/orders/<%= order.id %>/edit" class="btn btn-sm btn-secondary">Modifier</a>
+            <form action="/orders/<%= order.id %>?_method=DELETE" method="POST"
+                  onsubmit="return confirm('Supprimer cette commande ?');" class="inline-form">
+              <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+
+<h1>Modifier le paiement</h1>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<!-- method-override : POST + _method=PATCH déclenche la route PATCH -->
+<form action="/payments/<%= payment.id %>?_method=PATCH" method="POST" class="form">
+  <div class="field">
+    <label for="orderId">Identifiant de commande *</label>
+    <input type="text" id="orderId" name="orderId" required value="<%= payment.orderId || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="amount">Montant (€) *</label>
+    <input type="number" step="0.01" id="amount" name="amount" required value="<%= payment.amount || '' %>">
+  </div>
+
+  <div class="field">
+    <label for="paymentMethod">Moyen de paiement</label>
+    <select id="paymentMethod" name="paymentMethod">
+      <% ['card','paypal','transfer','cash'].forEach(function(m){ %>
+        <option value="<%= m %>" <%= (payment.paymentMethod === m) ? 'selected' : '' %>><%= m %></option>
+      <% }); %>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="status">Statut</label>
+    <select id="status" name="status">
+      <% ['pending','completed','failed','refunded'].forEach(function(s){ %>
+        <option value="<%= s %>" <%= (payment.status === s) ? 'selected' : '' %>><%= s %></option>
+      <% }); %>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn btn-primary">Mettre à jour</button>
+    <a href="/payments" class="btn">Annuler</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>
