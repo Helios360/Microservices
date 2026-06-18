@@ -1,7 +1,7 @@
 {
-  "name": "book-api",
+  "name": "inventory-service",
   "version": "1.0.0",
-  "description": "Microservice LoopBack 4 pour la gestion des livres (ressource Book + MongoDB)",
+  "description": "Microservice LoopBack 4 — Service Inventory : gestion du catalogue des livres (ressource Book + MongoDB)",
   "keywords": [
     "loopback-application",
     "loopback"
@@ -21,8 +21,8 @@
     "start:watch": "tsc-watch -b --onSuccess \"node -r source-map-support/register .\"",
     "migrate": "node ./dist/migrate",
     "openapi-spec": "node ./dist/openapi-spec",
-    "docker:build": "docker build -t book-api .",
-    "docker:run": "docker run -p 3000:3000 -d book-api",
+    "docker:build": "docker build -t inventory-service .",
+    "docker:run": "docker run -p 3000:3000 -d inventory-service",
     "premigrate": "npm run build",
     "preopenapi-spec": "npm run build"
   },

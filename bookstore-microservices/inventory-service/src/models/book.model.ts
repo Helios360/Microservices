@@ -1,9 +1,10 @@
 import {Entity, model, property} from '@loopback/repository';
 
 /**
- * Modèle Book : représente un livre dans la collection MongoDB "Book".
+ * Modèle Book : représente un livre dans la collection MongoDB "books".
+ * (Service Inventory — gestion du catalogue des livres.)
  */
-@model({settings: {strict: true}})
+@model({settings: {strict: true, mongodb: {collection: 'books'}}})
 export class Book extends Entity {
   // Identifiant MongoDB (_id), généré automatiquement.
   @property({
@@ -45,6 +46,13 @@ export class Book extends Entity {
     type: 'number',
   })
   year?: number;
+
+  // Quantité en stock (catalogue Inventory).
+  @property({
+    type: 'number',
+    default: 0,
+  })
+  stock?: number;
 
   constructor(data?: Partial<Book>) {
     super(data);
