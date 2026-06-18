@@ -1,13 +1,27 @@
 // API Gateway du bookstore (fast-gateway).
-// Point d'entrée unique de la couche API : le front Express ne parle plus
-// directement au microservice LoopBack, il passe par le gateway. Celui-ci
-// route ensuite vers le bon microservice du réseau Docker interne.
+// Point d'entrée UNIQUE de la couche API : le front Express ne parle jamais
+// directement aux microservices, il passe toujours par le gateway. Celui-ci
+// route chaque préfixe vers le bon microservice LoopBack du réseau Docker.
 //
-//   bookstore (front) ──> gateway:9001/api/* ──> book-api:3000/* ──> MongoDB
+//   bookstore (front, :8082)
+//        │
+//        ▼
+//   gateway (:9001)
+//        ├─ /inventory/* ─> inventory-service:3000/books/*     (catalogue livres)
+//        ├─ /orders/*    ─> order-service:3001/orders/*        (commandes)
+//        └─ /payments/*  ─> payment-service:3002/payments/*    (paiements)
+//                                       │
+//                                       ▼
+//                                    MongoDB
 //
-// Cette indirection est le cœur de l'architecture microservices : on pourrait
-// ajouter de l'authentification, du rate-limiting ou d'autres services
-// (ex: /api/orders) sans toucher au front.
+// fast-gateway réécrit le début de l'URL grâce à `prefixRewrite` :
+//   req.url.replace(prefix, prefixRewrite)
+// La cible (`target`) est donc l'ORIGINE du service (sans chemin), et c'est
+// le `prefixRewrite` qui injecte le nom de la ressource exposée par LoopBack.
+//   GET /inventory       -> inventory-service:3000/books
+//   GET /inventory/{id}  -> inventory-service:3000/books/{id}
+//   GET /orders/{id}     -> order-service:3001/orders/{id}
+//   GET /payments/{id}   -> payment-service:3002/payments/{id}
 const gateway = require("fast-gateway");
 
 const port = process.env.PORT || 9001;
@@ -15,18 +29,31 @@ const port = process.env.PORT || 9001;
 const server = gateway({
   routes: [
     {
-      // Expose l'API LoopBack derrière /api (le préfixe est retiré avant
-      // d'atteindre la cible) :
-      //   /api/books        -> http://book-api:3000/books
-      //   /api/books/{id}   -> http://book-api:3000/books/{id}
-      prefix: "/api",
-      target: process.env.API_TARGET || "http://book-api:3000/",
+      // Catalogue des livres (Service Inventory). Le front parle de
+      // "/inventory" ; le service LoopBack expose la ressource "/books".
+      prefix: "/inventory",
+      prefixRewrite: "/books",
+      target: process.env.INVENTORY_TARGET || "http://inventory-service:3000",
+      hooks: {}
+    },
+    {
+      // Commandes (Service Order) — ressource LoopBack "/orders".
+      prefix: "/orders",
+      prefixRewrite: "/orders",
+      target: process.env.ORDER_TARGET || "http://order-service:3001",
+      hooks: {}
+    },
+    {
+      // Paiements (Service Payment) — ressource LoopBack "/payments".
+      prefix: "/payments",
+      prefixRewrite: "/payments",
+      target: process.env.PAYMENT_TARGET || "http://payment-service:3002",
       hooks: {}
     }
   ]
 });
 
-// Route de santé du gateway lui-même (pratique pour vérifier qu'il répond).
+// Route de santé du gateway lui-même (pratique pour le healthcheck Docker).
 server.get("/gateway/health", (req, res) => {
   res.send("Gateway OK");
 });
